@@ -171,6 +171,12 @@ kontejneru obvyklým způsobem. Datovou složku pravidelně zálohujte.
 
 ---
 
+## 🪟 VERSE Connect for Windows / VERSE Connect pro Windows
+
+🇬🇧 [Download VERSE-Connect.exe](https://github.com/Hondraz/VERSE-Connect/releases/latest/download/VERSE-Connect.exe) — the Windows companion that reads Star Citizen Game.log, detects your ship, location and commodity trades, and advances your mission automatically. Source: [Hondraz/VERSE-Connect](https://github.com/Hondraz/VERSE-Connect).
+
+🇨🇿 [Stáhnout VERSE-Connect.exe](https://github.com/Hondraz/VERSE-Connect/releases/latest/download/VERSE-Connect.exe) — Windows klient, který čte Game.log ze Star Citizen, pozná loď, lokalitu a obchody s komoditami a sám posunuje misi. Zdroják: [Hondraz/VERSE-Connect](https://github.com/Hondraz/VERSE-Connect).
+
 ## ⚙️ Configuration / Konfigurace
 
 | Variable / Proměnná | Default / Výchozí | Purpose / Účel |
