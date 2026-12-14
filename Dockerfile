@@ -1,0 +1,9 @@
+FROM python:3.12-slim
+WORKDIR /app
+LABEL org.opencontainers.image.version="1.5.7"
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
+COPY artwork.py updates.py autopilot.py core.py core.html core.css core.js activity-trading.svg activity-salvage.svg activity-mining.svg activity-refueling.svg app.py connect_api.py connect.html connected.py intelligence.py capacity.py mixed_mission.py index.html login.html manifest.webmanifest sw.js verse-icon.svg ship-placeholder.svg verse-orbit.svg verse-orbit-mobile.svg /app/
+ENV DATA_DIR=/data PORT=8090 PYTHONUNBUFFERED=1
+EXPOSE 8090
+CMD ["python","/app/app.py"]
