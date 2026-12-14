@@ -23,7 +23,7 @@
   <a href="#-quick-start--rychlá-instalace">🚀 Quick start / Instalace</a> ·
   <a href="#-unraid">🖥️ Unraid</a> ·
   <a href="#️-configuration--konfigurace">⚙️ Configuration / Konfigurace</a> ·
-  <a href="#-security--bezpečnost">🔒 Security / Bezpečnost</a>
+  <a href="#-security--bezpečnost">🔒 Security / Bezpečnost</a> ·  <a href="https://hondrazlab.fun">🌐 Website / Web</a> ·  <a href="https://discord.gg/Asq8dr9Zqz">💬 Discord</a>
 </p>
 
 ---
