@@ -1,55 +1,106 @@
-# VERSE-TRADE
+<p align="center">
+  <img src="verse-orbit.svg" alt="VERSE-TRADE banner" width="100%">
+</p>
 
-Self-hosted trading command center for Star Citizen. VERSE-TRADE recommends
-cargo routes from UEX market data, tracks missions and sessions, capital and
-seasons, warehouses, fleet, Market Watch opportunities and community
-Datarunner reports. It also includes Salvage, Mining and Refueling modules.
+<h1 align="center">VERSE-TRADE</h1>
+
+<p align="center">
+  <strong>CZ:</strong> Vlastní obchodní centrum pro Star Citizen<br>
+  <strong>EN:</strong> Self-hosted Star Citizen trading command center
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/version-1.5.7-blue.svg" alt="Version 1.5.7">
+  <img src="https://img.shields.io/badge/Docker-ready-2496ED.svg?logo=docker&logoColor=white" alt="Docker ready">
+  <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.12+">
+  <img src="https://img.shields.io/badge/UI-%C4%8De%C5%A1tina-red.svg" alt="UI: čeština">
+</p>
+
+<p align="center">
+  <a href="#-česky">🇨🇿 Česky</a> ·
+  <a href="#-english">🇬🇧 English</a> ·
+  <a href="#-rychlá-instalace--quick-start">🚀 Instalace / Quick start</a> ·
+  <a href="#️-konfigurace--configuration">⚙️ Konfigurace / Configuration</a> ·
+  <a href="#-bezpečnost--security">🔒 Bezpečnost / Security</a>
+</p>
+
+---
+
+## ✨ Funkce / Features
+
+| | CZ | EN |
+| --- | --- | --- |
+| 🛰️ | **Doporučené obchodní trasy** z UEX tržních dat, včetně alternativních výkupních stanic, stáří reportů a plánu rozděleného prodeje | **Recommended cargo routes** from UEX market data, including alternative sell stations, report age and split-sale plans |
+| 🎯 | **Mise a obchodní relace** s fázemi nákupu a prodeje a finanční kontrolou | **Missions and trading sessions** with buy/sell phases and financial checks |
+| 💰 | **Kapitál a sezóny** s historií a mimořádnými příjmy a výdaji | **Capital and seasons** with history and extraordinary income/expenses |
+| 📦 | **Sklady a flotila** — uložený náklad a katalog lodí | **Warehouses and fleet** — stored cargo and ship catalog |
+| 📡 | **Market Watch** — hlídání obchodních příležitostí 24/7 | **Market Watch** — 24/7 trading opportunity monitoring |
+| 🗞️ | **Datarunner Center** — komunitní reporty cen vedle vlastních | **Datarunner Center** — community price reports alongside your own |
+| ♻️ | **Salvage, Mining a Refueling** moduly | **Salvage, Mining and Refueling** modules |
+| 📱 | **PWA s push notifikacemi**, instalovatelná na mobil | **PWA with push notifications**, installable on mobile |
+
+---
+
+## 🇨🇿 Česky
+
+VERSE-TRADE je vlastní obchodní centrum pro Star Citizen, které si
+provozujete sami na svém serveru. Doporučuje obchodní trasy z tržních dat
+[UEX](https://uexcorp.space/), sleduje mise a obchodní relace, kapitál
+a sezóny, sklady, flotilu, příležitosti v Market Watch a komunitní
+Datarunner reporty. Součástí jsou i moduly Salvage, Mining a Refueling.
+
+Uživatelské rozhraní je v češtině. Jde o neoficiální fanouškovský projekt,
+který není spojený s Cloud Imperium Games. Tržní data z UEX hlásí komunita,
+takže ceny a poptávka můžou být zastaralé. Před nákupem nákladu si vždy
+ověřte situaci přímo ve hře.
+
+## 🇬🇧 English
+
+VERSE-TRADE is a self-hosted trading command center for Star Citizen. It
+recommends cargo routes from [UEX](https://uexcorp.space/) market data,
+tracks missions and trading sessions, capital and seasons, warehouses,
+fleet, Market Watch opportunities and community Datarunner reports. It also
+includes Salvage, Mining and Refueling modules.
 
 The user interface is currently in Czech. This is an unofficial fan project
-and is not affiliated with Cloud Imperium Games. Market data comes from
-[UEX](https://uexcorp.space/) and is community-reported, so prices and demand
-can be stale. Always verify in game before committing cargo.
+and is not affiliated with Cloud Imperium Games. UEX market data is
+community-reported, so prices and demand can be stale. Always verify in
+game before committing cargo.
 
-## Quick start (Docker Compose)
+---
+
+## 🚀 Rychlá instalace / Quick start
+
+### Docker Compose (doporučeno / recommended)
 
 ```sh
-git clone <repository-url>
-cd verse-trade
+git clone https://github.com/Hondraz/VERSE-TRADE.git
+cd VERSE-TRADE
 docker compose up -d --build
 ```
 
+Pak otevřete <http://localhost:8090>. Při prvním spuštění aplikace vytvoří
+jednorázový instalační token v `data/setup-token.txt`. Vložte ho do
+instalačního formuláře a vytvořte jediný účet vlastníka (heslo aspoň
+12 znaků). Po vytvoření účtu se registrace uzamkne.
+
 Then open <http://localhost:8090>. On first start the app creates a one-time
-setup token in `data/setup-token.txt`. Paste it into the setup form and create
-the single owner account (password at least 12 characters). Registration locks
-after the owner account is created.
+setup token in `data/setup-token.txt`. Paste it into the setup form and
+create the single owner account (password at least 12 characters).
+Registration locks after the owner account is created.
 
-Data (SQLite database, keys, setup token) lives in `./data`, mounted to
-`/data` in the container. Back up that folder regularly; it contains your
-account, UEX keys and VAPID push keys.
+> 💾 **Data / Data:** SQLite databáze, klíče a instalační token žijí
+> v `./data`, připojeném do kontejneru jako `/data`. Tuto složku pravidelně
+> zálohujte; obsahuje váš účet, UEX klíče a VAPID push klíče.
+>
+> The SQLite database, keys and setup token live in `./data`, mounted to
+> `/data` in the container. Back up that folder regularly; it contains your
+> account, UEX keys and VAPID push keys.
 
-## Configuration
+### Bez Dockeru / Without Docker
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `8090` | HTTP port inside the container |
-| `DATA_DIR` | `/data` | Data directory (database, keys) |
-| `VAPID_SUBJECT` | `https://example.org` | Contact URL or `mailto:` for Web Push; set your own |
-| `COOKIE_SECURE` | unset | Set to `1` to always mark the session cookie `Secure` |
-
-UEX integration is optional. To import your own Datarunner reports, add your
-UEX username, application token and secret key in Settings. Keys are stored
-in the local SQLite database and are never returned to the browser. Only enter
-them over HTTPS.
-
-## Running behind HTTPS
-
-Put the app behind a reverse proxy with TLS (for example Nginx Proxy Manager,
-Caddy or Traefik) and forward to port 8090. Web Push and PWA install require a
-secure context. Do not expose port 8090 directly to the internet.
-
-## Without Docker
-
-Requires Python 3.12+.
+Vyžaduje Python 3.12+. / Requires Python 3.12+.
 
 ```sh
 python3 -m venv .venv
@@ -57,7 +108,51 @@ python3 -m venv .venv
 DATA_DIR=./data PORT=8090 .venv/bin/python app.py
 ```
 
-## Tests
+---
+
+## ⚙️ Konfigurace / Configuration
+
+| Proměnná / Variable | Výchozí / Default | Účel / Purpose |
+| --- | --- | --- |
+| `PORT` | `8090` | HTTP port v kontejneru / HTTP port inside the container |
+| `DATA_DIR` | `/data` | Datový adresář (databáze, klíče) / Data directory (database, keys) |
+| `VAPID_SUBJECT` | `https://example.org` | Kontaktní URL nebo `mailto:` pro Web Push; nastavte vlastní / Contact URL or `mailto:` for Web Push; set your own |
+| `COOKIE_SECURE` | nenastaveno / unset | `1` = session cookie vždy `Secure` / Set to `1` to always mark the session cookie `Secure` |
+
+Vzory proměnných jsou v [`.env.example`](.env.example), Docker nastavení
+v [`compose.yaml`](compose.yaml). Popis Connect klienta je
+v [`CONNECT.md`](CONNECT.md).
+
+Environment variable examples live in [`.env.example`](.env.example), Docker
+setup in [`compose.yaml`](compose.yaml), and the Connect client is described
+in [`CONNECT.md`](CONNECT.md).
+
+**UEX integrace je volitelná.** Pro import vlastních Datarunner reportů
+přidejte v Nastavení své UEX uživatelské jméno, aplikační token a tajný
+klíč. Klíče se ukládají do lokální SQLite databáze a nikdy se nevracejí do
+prohlížeče. Zadávejte je jen přes HTTPS.
+
+**UEX integration is optional.** To import your own Datarunner reports, add
+your UEX username, application token and secret key in Settings. Keys are
+stored in the local SQLite database and are never returned to the browser.
+Only enter them over HTTPS.
+
+### 🌐 Provoz za HTTPS / Running behind HTTPS
+
+Aplikaci postavte za reverzní proxy s TLS (například Nginx Proxy Manager,
+Caddy nebo Traefik) a přesměrujte na port 8090. Web Push a instalace PWA
+vyžadují zabezpečený kontext. Port 8090 nevystavujte přímo do internetu.
+
+Put the app behind a reverse proxy with TLS (for example Nginx Proxy
+Manager, Caddy or Traefik) and forward to port 8090. Web Push and PWA
+install require a secure context. Do not expose port 8090 directly to the
+internet.
+
+---
+
+## 🧪 Testy / Tests
+
+Backend testy jsou prosté Python skripty:
 
 Backend tests are plain Python scripts:
 
@@ -65,16 +160,35 @@ Backend tests are plain Python scripts:
 for t in test_*.py; do python3 "$t" || break; done
 ```
 
+Browser testy (`browser_*_test.py`) potřebují Playwright a běžící instanci.
+
 Browser tests (`browser_*_test.py`) need Playwright and a running instance.
 
-## Security notes
+---
+
+## 🔒 Bezpečnost / Security
+
+- Aplikace pro jediného vlastníka: hashování hesel Argon2id, session tokeny
+  uložené hashovaně, HttpOnly cookie SameSite=Strict, omezení pokusů
+  o přihlášení.
+- Databáze obsahuje tajemství (UEX klíče, soukromý VAPID klíč). Složku
+  `./data` držte soukromou a mimo git; `.gitignore` ji už vylučuje.
+- Projekt neprošel nezávislým bezpečnostním auditem.
 
 - Single-owner app: Argon2id password hashing, session tokens stored hashed,
   HttpOnly SameSite=Strict cookie, login rate limiting.
-- The database contains secrets (UEX keys, VAPID private key). Keep `./data`
-  private and out of git; `.gitignore` already excludes it.
+- The database contains secrets (UEX keys, VAPID private key). Keep
+  `./data` private and out of git; `.gitignore` already excludes it.
 - This project has not had an independent security audit.
 
-## License
+---
 
-MIT, see [LICENSE](LICENSE).
+## 📄 Licence / License
+
+MIT, viz [LICENSE](LICENSE). / MIT, see [LICENSE](LICENSE).
+
+<p align="center">
+  <img src="verse-icon.svg" alt="VERSE-TRADE icon" width="64"><br>
+  <sub>Neoficiální fanouškovský projekt. Star Citizen je ochranná známka Cloud Imperium Games.<br>
+  Unofficial fan project. Star Citizen is a trademark of Cloud Imperium Games.</sub>
+</p>
