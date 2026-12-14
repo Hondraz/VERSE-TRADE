@@ -21,6 +21,7 @@
   <a href="#-česky">🇨🇿 Česky</a> ·
   <a href="#-english">🇬🇧 English</a> ·
   <a href="#-rychlá-instalace--quick-start">🚀 Instalace / Quick start</a> ·
+  <a href="#-unraid">🖥️ Unraid</a> ·
   <a href="#️-konfigurace--configuration">⚙️ Konfigurace / Configuration</a> ·
   <a href="#-bezpečnost--security">🔒 Bezpečnost / Security</a>
 </p>
@@ -107,6 +108,66 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 DATA_DIR=./data PORT=8090 .venv/bin/python app.py
 ```
+
+---
+
+## 🖥️ Unraid
+
+### 🇨🇿 Instalace na Unraid
+
+1. V Unraid otevřete **Apps → Settings → Template repositories** a přidejte
+   tento repozitář:
+
+   ```text
+   https://github.com/Hondraz/VERSE-TRADE
+   ```
+
+2. Uložte nastavení, vraťte se do **Apps**, vyhledejte **VERSE-TRADE**
+   a klikněte na **Install**. Případně v **Docker → Add Container** načtěte
+   šablonu přímo z URL:
+
+   ```text
+   https://raw.githubusercontent.com/Hondraz/VERSE-TRADE/main/unraid/verse-trade.xml
+   ```
+
+3. Zkontrolujte port `8090` a datovou cestu
+   `/mnt/user/appdata/verse-trade`, případně upravte proměnné
+   `VAPID_SUBJECT` a `COOKIE_SECURE`, a klikněte na **Apply**.
+4. Otevřete WebUI na `http://<IP-Unraidu>:8090`. První nastavení dokončete
+   jednorázovým tokenem ze souboru
+   `/mnt/user/appdata/verse-trade/setup-token.txt`.
+
+Image se automaticky publikuje jako
+`ghcr.io/hondraz/verse-trade:latest`, takže Unraid bude nabízet aktualizace
+kontejneru obvyklým způsobem. Datovou složku pravidelně zálohujte.
+
+### 🇬🇧 Install on Unraid
+
+1. In Unraid, open **Apps → Settings → Template repositories** and add this
+   repository:
+
+   ```text
+   https://github.com/Hondraz/VERSE-TRADE
+   ```
+
+2. Save the settings, return to **Apps**, search for **VERSE-TRADE**, and
+   click **Install**. Alternatively, load the template directly in
+   **Docker → Add Container** from this URL:
+
+   ```text
+   https://raw.githubusercontent.com/Hondraz/VERSE-TRADE/main/unraid/verse-trade.xml
+   ```
+
+3. Check port `8090` and the data path
+   `/mnt/user/appdata/verse-trade`, adjust `VAPID_SUBJECT` and
+   `COOKIE_SECURE` if needed, then click **Apply**.
+4. Open the WebUI at `http://<Unraid-IP>:8090`. Complete first-time setup
+   with the one-time token from
+   `/mnt/user/appdata/verse-trade/setup-token.txt`.
+
+The image is published automatically as
+`ghcr.io/hondraz/verse-trade:latest`, so Unraid can offer container updates
+in the usual way. Back up the data folder regularly.
 
 ---
 
