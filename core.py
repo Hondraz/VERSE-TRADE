@@ -1,5 +1,6 @@
 """Shared private industrial workspace. All observations remain distinct from accounting."""
 import datetime,json,time,uuid,math,urllib.request,urllib.parse,threading,re
+import mining
 from pathlib import Path
 MODES=('salvage','mining','refueling')
 PAGES=('fleet','finance','contracts','inventory','refinery','career','notifications','settings','missions')+MODES
@@ -26,7 +27,7 @@ def state(a):
         s=a.settings(c); season=s['season']; h=a.history(c); rec=records(c,season)
         # Do not expose credentials or full trading data to every screen.
         active=a.get(c,'mission'); session=a.get(c,'session'); now=time.time()
-        return {'version':a.VERSION,'season':season,'balance':s['balance'],'balance_estimated':bool((a.get(c,'mission') or {}).get('auto_estimates') or any(x.get('auto_estimates') and not x.get('reconciliation') for x in h if x.get('season')==season)),'ship':s['ship'],'ships':s['ships'],'records':rec,'trade_active':bool(active),'trade_needs_check':bool(a.get(c,'pending_check')),'trade_count':sum(x.get('status')=='done' and x['season']==season for x in h),'trade_profit':sum(x.get('profit',0) for x in h if x['season']==season),'finance':a.get(c,'finance_log',[])[-120:],'expenses':a.get(c,'expenses',[])[-100:],'notices':a.get(c,'notices',[])[-100:],'session':{'started':session.get('started')} if session else None,'warehouse':a.get(c,'warehouse',[]),'sync':a.get(c,'sync',{}),'methods':a.get(c,'core_methods',{}),'auto_location':a.get(c,'core_auto_location',False),'connect':a.connect_api.get_status(a),'now':now}
+        return {'version':a.VERSION,'season':season,'balance':s['balance'],'balance_estimated':bool((a.get(c,'mission') or {}).get('auto_estimates') or any(x.get('auto_estimates') and not x.get('reconciliation') for x in h if x.get('season')==season)),'ship':s['ship'],'ships':s['ships'],'records':rec,'trade_active':bool(active),'trade_needs_check':bool(a.get(c,'pending_check')),'trade_count':sum(x.get('status')=='done' and x['season']==season for x in h),'trade_profit':sum(x.get('profit',0) for x in h if x['season']==season),'finance':a.get(c,'finance_log',[])[-120:],'expenses':a.get(c,'expenses',[])[-100:],'notices':a.get(c,'notices',[])[-100:],'session':{'started':session.get('started')} if session else None,'warehouse':a.get(c,'warehouse',[]),'sync':a.get(c,'sync',{}),'methods':a.get(c,'core_methods',{}),'auto_location':a.get(c,'core_auto_location',False),'connect':a.connect_api.get_status(a),'now':now,'mining':{'ships':[{'name':n,'capacity_scu':c,'crew':cr,'note_cz':cz,'note_en':en} for n,c,cr,cz,en in mining.SHIPS],'ores':mining.ORES,'summary':mining.summary(rec['operation']),'signatures':[{'ore':o,'signature':sg,'tier':t} for o,sg,t in mining.SIGNATURES],'lasers':[{'name':n,'size':sz,'power':pw,'resistance':r,'instability':i,'window':w,'slots':sl} for n,sz,pw,r,i,w,sl in mining.LASERS],'modules':mining.MODULES,'gadgets':mining.GADGETS,'methods':mining.REFINERY_METHODS,'hotspots':mining.HOTSPOTS}}
 
 def action(a,d):
     typ=d.get('action')
