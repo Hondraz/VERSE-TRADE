@@ -1,7 +1,7 @@
 services:
   verse-trade:
     build: .
-    image: verse-trade:1.5.7
+    image: verse-trade:1.6.0
     container_name: verse-trade
     ports:
       - "8090:8090"

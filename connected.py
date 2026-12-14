@@ -1,3 +1,4 @@
+import i18n
 """Connected Trading: private owner, device sessions, radar and push."""
 import base64, hashlib, hmac, json, os, re, secrets, sqlite3, statistics, threading, time, urllib.parse, urllib.request
 from pathlib import Path
@@ -105,12 +106,12 @@ def push_worker(a):
     while True:
         try:
             with a.db() as c:
-                devices=[dict(r) for r in c.execute('select p.* from push_devices p join devices d on p.device=d.id where d.expires>?',(time.time(),))]; notes=a.get(c,'notification_log',[])
+                devices=[dict(r) for r in c.execute('select p.* from push_devices p join devices d on p.device=d.id where d.expires>?',(time.time(),))]; notes=a.get(c,'notification_log',[]); ui_lang=a.get(c,'ui_lang','cs')
             for d in devices:
                 pending=[n for n in notes if n['time']>d['cursor'] and n['time']>time.time()-900]
                 for n in sorted(pending,key=lambda n:n['time']):
                     try:
-                        deliver(a,json.loads(d['subscription']),{'title':'VERSE · '+('Radar' if n.get('kind')=='radar' else 'Rafinace' if n.get('kind')=='refinery' else 'LIVE'),'body':n['text'][:250],'tag':n['id'],'url':'/refinery/' if n.get('kind')=='refinery' else '/trading/?page=radar'})
+                        deliver(a,json.loads(d['subscription']),{'title':'VERSE · '+('Radar' if n.get('kind')=='radar' else ('Refining' if ui_lang=='en' else 'Rafinace') if n.get('kind')=='refinery' else 'LIVE'),'body':(i18n.translate_text(n['text']) if ui_lang=='en' else n['text'])[:250],'tag':n['id'],'url':'/refinery/' if n.get('kind')=='refinery' else '/trading/?page=radar'})
                         with a.db() as c: c.execute('update push_devices set cursor=?,error=null where device=?',(n['time'],d['device']))
                     except Exception as e:
                         status=getattr(getattr(e,'response',None),'status_code',None)

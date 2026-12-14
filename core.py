@@ -105,7 +105,7 @@ def wiki(kind,query):
         if key in CACHE and now-CACHE[key][0]<1800:return CACHE[key][1]
         if len(CACHE)>100:CACHE.clear()
     url='https://api.star-citizen.wiki/api/search?'+urllib.parse.urlencode({'filter[query]':q})
-    req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'VERSE private 1.5.7'})
+    req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'VERSE private 1.6.0'})
     try:
         with urllib.request.urlopen(req,timeout=12) as res: raw=json.loads(res.read(2_000_000))
         data=raw.get('data',[])

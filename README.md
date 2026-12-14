@@ -11,10 +11,10 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-1.5.7-blue.svg" alt="Version 1.5.7">
+  <img src="https://img.shields.io/badge/version-1.6.0-blue.svg" alt="Version 1.6.0">
   <img src="https://img.shields.io/badge/Docker-ready-2496ED.svg?logo=docker&logoColor=white" alt="Docker ready">
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.12+">
-  <img src="https://img.shields.io/badge/UI-%C4%8De%C5%A1tina-red.svg" alt="UI: čeština">
+  <img src="https://img.shields.io/badge/UI-CZ%20%2F%20EN-red.svg" alt="UI: Czech / English">
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@ tracks missions and trading sessions, capital and seasons, warehouses,
 fleet, Market Watch opportunities and community Datarunner reports. It also
 includes Salvage, Mining and Refueling modules.
 
-The user interface is currently in Czech. This is an unofficial fan project
+The user interface is available in Czech and English (CZ/EN switch in the corner; the default follows your browser language). This is an unofficial fan project
 and is not affiliated with Cloud Imperium Games. UEX market data is
 community-reported, so prices and demand can be stale. Always verify in
 game before committing cargo.

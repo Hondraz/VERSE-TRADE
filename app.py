@@ -1,4 +1,4 @@
-import intelligence, mixed_mission, capacity, connect_api, core, updates, autopilot, artwork
+import i18n, intelligence, mixed_mission, capacity, connect_api, core, updates, autopilot, artwork
 import os, json, sqlite3, time, threading, math, urllib.request, urllib.parse, queue, sys, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -7,7 +7,7 @@ from contextlib import contextmanager
 DATA=Path(os.environ.get('DATA_DIR','./data')); DATA.mkdir(parents=True,exist_ok=True)
 DB=DATA/'verse.sqlite3'; LOCK=threading.RLock(); SYNC=threading.Lock()
 BASE='https://api.uexcorp.uk/2.0/'
-VERSION='1.5.7'
+VERSION='1.6.0'
 DIST_QUEUE=queue.Queue(maxsize=250); DIST_PENDING=set(); DIST_LOCK=threading.Lock()
 DEFAULT={'balance':None,'ship':'MISC Starfarer','ships':[{'name':'MISC Starfarer','capacity':291,'owned':True},{'name':'MISC Hull B','capacity':512,'owned':False},{'name':'Hercules C2','capacity':696,'owned':False},{'name':'MISC Hull C','capacity':4608,'owned':False}], 'systems':['Stanton'],'cross':False,'cross_only':False,'cargo_mode':'single','extra_cargo_minutes':8,'budget':500000,'reserve':100000,'max_age':24,'minutes':25,'fee':0,'sort':'rate','season':1}
 PHASES=['Cesta k nákupu','Nákup','Nakládka','Přeprava','Prodej','Vykládka']
@@ -46,7 +46,7 @@ def num(x,d=0):
 def flag(x): return str(x).lower() in ('1','true')
 def fetch(path,auth=None):
     api_gate()
-    headers={'User-Agent':'VERSE-TRADE/1.5.7 (personal app)','Accept':'application/json'}
+    headers={'User-Agent':'VERSE-TRADE/1.6.0 (personal app)','Accept':'application/json'}
     if auth: headers.update({'Authorization':'Bearer '+auth['token'],'secret-key':auth['secret']})
     req=urllib.request.Request(BASE+path,headers=headers)
     try:
@@ -1184,6 +1184,12 @@ class Handler(BaseHTTPRequestHandler):
         # Never log credentials, subscription URLs or query strings.
         pass
     def respond(self,obj,code=200,cookie=None):
+        lang=i18n.request_lang(self.headers)
+        try:
+            with db() as c:
+                if get(c,'ui_lang')!=lang: put(c,'ui_lang',lang)
+        except Exception: pass
+        if lang=='en': obj=i18n.translate_obj(obj)
         data=json.dumps(obj,ensure_ascii=False).encode(); self.send_response(code); self.send_header('Content-Type','application/json; charset=utf-8'); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Content-Length',str(len(data)))
         if cookie:self.send_header('Set-Cookie',cookie)
         self.end_headers(); self.wfile.write(data)
@@ -1191,7 +1197,7 @@ class Handler(BaseHTTPRequestHandler):
         data=Path(__file__).with_name(name).read_bytes(); self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Cache-Control','no-cache'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
         path=urllib.parse.urlsplit(self.path).path
-        static={'/favicon.ico':('verse-icon.svg','image/svg+xml'),'/verse-icon.svg':('verse-icon.svg','image/svg+xml'),'/':('core.html','text/html; charset=utf-8'),'/login':('login.html','text/html; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/ship-placeholder.svg':('ship-placeholder.svg','image/svg+xml'),'/verse-orbit.svg':('verse-orbit.svg','image/svg+xml'),'/verse-orbit-mobile.svg':('verse-orbit-mobile.svg','image/svg+xml')}
+        static={'/favicon.ico':('verse-icon.svg','image/svg+xml'),'/verse-icon.svg':('verse-icon.svg','image/svg+xml'),'/':('core.html','text/html; charset=utf-8'),'/login':('login.html','text/html; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/i18n.js':('i18n.js','text/javascript; charset=utf-8'),'/ship-placeholder.svg':('ship-placeholder.svg','image/svg+xml'),'/verse-orbit.svg':('verse-orbit.svg','image/svg+xml'),'/verse-orbit-mobile.svg':('verse-orbit-mobile.svg','image/svg+xml')}
         if path in ('/trading','/trading/'):return self.static('index.html','text/html; charset=utf-8')
         if path.rstrip('/').lstrip('/') in core.PAGES:return self.static('core.html','text/html; charset=utf-8')
         if path in tuple('/artwork/'+x+'.webp' for x in artwork.SOURCES):
