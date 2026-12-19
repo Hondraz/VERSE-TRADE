@@ -7,7 +7,7 @@ from contextlib import contextmanager
 DATA=Path(os.environ.get('DATA_DIR','./data')); DATA.mkdir(parents=True,exist_ok=True)
 DB=DATA/'verse.sqlite3'; LOCK=threading.RLock(); SYNC=threading.Lock()
 BASE='https://api.uexcorp.uk/2.0/'
-VERSION='1.7.0'
+VERSION='1.7.1'
 DIST_QUEUE=queue.Queue(maxsize=250); DIST_PENDING=set(); DIST_LOCK=threading.Lock()
 DEFAULT={'balance':None,'ship':'MISC Starfarer','ships':[{'name':'MISC Starfarer','capacity':291,'owned':True},{'name':'MISC Hull B','capacity':512,'owned':False},{'name':'Hercules C2','capacity':696,'owned':False},{'name':'MISC Hull C','capacity':4608,'owned':False}], 'systems':['Stanton'],'cross':False,'cross_only':False,'cargo_mode':'single','extra_cargo_minutes':8,'budget':500000,'reserve':100000,'max_age':24,'minutes':25,'fee':0,'sort':'rate','season':1}
 PHASES=['Cesta k nákupu','Nákup','Nakládka','Přeprava','Prodej','Vykládka']
@@ -1194,7 +1194,7 @@ class Handler(BaseHTTPRequestHandler):
         if cookie:self.send_header('Set-Cookie',cookie)
         self.end_headers(); self.wfile.write(data)
     def static(self,name,ctype):
-        data=Path(__file__).with_name(name).read_bytes(); self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Cache-Control','no-cache'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
+        data=Path(__file__).with_name(name).read_bytes(); self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Cache-Control','no-store, no-cache, must-revalidate'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
         path=urllib.parse.urlsplit(self.path).path
         static={'/favicon.ico':('verse-icon.svg','image/svg+xml'),'/verse-icon.svg':('verse-icon.svg','image/svg+xml'),'/':('core.html','text/html; charset=utf-8'),'/login':('login.html','text/html; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/i18n.js':('i18n.js','text/javascript; charset=utf-8'),'/ship-placeholder.svg':('ship-placeholder.svg','image/svg+xml'),'/verse-orbit.svg':('verse-orbit.svg','image/svg+xml'),'/verse-orbit-mobile.svg':('verse-orbit-mobile.svg','image/svg+xml')}
