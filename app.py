@@ -7,7 +7,7 @@ from contextlib import contextmanager
 DATA=Path(os.environ.get('DATA_DIR','./data')); DATA.mkdir(parents=True,exist_ok=True)
 DB=DATA/'verse.sqlite3'; LOCK=threading.RLock(); SYNC=threading.Lock()
 BASE='https://api.uexcorp.uk/2.0/'
-VERSION='1.6.2'
+VERSION='1.6.3'
 DIST_QUEUE=queue.Queue(maxsize=250); DIST_PENDING=set(); DIST_LOCK=threading.Lock()
 DEFAULT={'balance':None,'ship':'MISC Starfarer','ships':[{'name':'MISC Starfarer','capacity':291,'owned':True},{'name':'MISC Hull B','capacity':512,'owned':False},{'name':'Hercules C2','capacity':696,'owned':False},{'name':'MISC Hull C','capacity':4608,'owned':False}], 'systems':['Stanton'],'cross':False,'cross_only':False,'cargo_mode':'single','extra_cargo_minutes':8,'budget':500000,'reserve':100000,'max_age':24,'minutes':25,'fee':0,'sort':'rate','season':1}
 PHASES=['Cesta k nákupu','Nákup','Nakládka','Přeprava','Prodej','Vykládka']
