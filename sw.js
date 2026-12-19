@@ -1,5 +1,5 @@
 // No private API caching. Network-only application with a safe offline fallback.
-const CACHE='verse-shell-173';const EN=!(navigator.language||'').toLowerCase().startsWith('cs');
+const CACHE='verse-shell-174';const EN=!(navigator.language||'').toLowerCase().startsWith('cs');
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/verse-icon.svg','/verse-orbit.svg','/verse-orbit-mobile.svg','/ship-placeholder.svg'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('verse-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#08121e;color:#def;font:18px system-ui;padding:32px"><h1>VERSE</h1><p>'+(EN?'No connection to the server. No transactions were saved.':'Bez spojení se serverem. Žádné transakce nebyly uloženy.')+'</p><button onclick="location.reload()">'+(EN?'Try again':'Zkusit znovu')+'</button></body>',{headers:{'Content-Type':'text/html; charset=utf-8'}})));});
