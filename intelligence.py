@@ -12,7 +12,7 @@ def active_version(c,rows):
  row=c.execute("select value from kv where key='intel_parameters'").fetchone()
  if row:
   p=json.loads(row[0]);v=p.get('version')
-  if v and time.time()-p.get('checked',0)<86400:return str(v)
+  if v:return str(v)
  return version(rows)
 
 def insert(c,v,cid,tid,side,ts,price,qty,source):

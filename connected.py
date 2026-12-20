@@ -124,7 +124,7 @@ def push_worker(a):
 
 def radar_scan(a):
     with a.db() as c:
-        a.intelligence.capture(a,c); s=a.settings(c); rows=a.market(c); h=a.history(c); now=time.time(); scope=json.dumps(['intel-130',a.intelligence.active_version(c,rows),s['season'],s['ship'],s.get('cargo_mode','single'),s['systems'],s['cross'],s['budget'],s['reserve'],int(max(0,min(s['budget'],(s['balance'] or 0)-s['reserve']))//50000)],sort_keys=True)
+        a.intelligence.capture(a,c); s=a.settings(c); rows=a.market(c); h=a.history(c); now=time.time(); scope=json.dumps(['intel-176',a.intelligence.active_version(c,rows),s['season'],s['ship'],s.get('cargo_mode','single'),s['systems'],s['cross'],s['budget'],s['reserve'],int(max(0,min(s['budget'],(s['balance'] or 0)-s['reserve']))//50000)],sort_keys=True)
         records=[]
         for r in rows:
             for side,qfield in [('buy','stock'),('sell','demand')]:
@@ -151,7 +151,7 @@ def radar_scan(a):
         key=f"{s['season']}:{s['ship']}:{peak.get('mix_id') or str(peak['origin']['cid'])+':'+str(peak['origin']['tid'])+':'+str(peak['dest']['tid'])}"; seen=a.get(c,'radar_seen',{}); last=seen.get(key,{})
         if last and now-last['time']<21600 and value(peak)<last['profit']*1.25:return
         if last and now-last['time']<86400 and value(peak)==last['profit']:return
-        event={'id':secrets.token_hex(12),'time':now,'kind':'radar','text':f"{' + '.join(l['origin']['commodity'] for l in peak.get('lines') or [peak])} · {peak['origin']['terminal']} → {peak['dest']['terminal']} · stresový scénář +{value(peak):,.0f} aUEC ({factor:.1f}× běžný scénář). Ověř ve hře.",'route':peak,'baseline':baseline,'factor':factor,'historical':historical}
+        event={'id':secrets.token_hex(12),'time':now,'kind':'radar','text':f"{' + '.join(l['origin']['commodity'] for l in peak.get('lines') or [peak])} · {peak['origin']['terminal']} → {peak['dest']['terminal']} · stresový scénář +{value(peak):,.0f} aUEC ({factor:.1f}× běžný scénář). Ověř ve hře.",'route':peak,'baseline':baseline,'factor':factor,'historical':historical,'scope':scope,'game_version':a.intelligence.active_version(c,rows)}
         seen={k:v for k,v in seen.items() if v['time']>now-7*86400}; seen[key]={'time':now,'profit':value(peak)}; a.put(c,'radar_seen',seen)
         c.execute('insert into radar_events values(?,?,?)',(event['id'],now,json.dumps(event,ensure_ascii=False))); c.execute('delete from radar_events where ts<?',(now-30*86400,)); a.put(c,'notices',(a.get(c,'notices',[])+[event])[-100:]); log_notes(a,c,[event])
 
@@ -167,7 +167,9 @@ def radar_worker(a):
 
 def radar_info(a,c):
     status=a.get(c,'radar_status',{}); scope=status.get('scope'); samples=c.execute('select ts,baseline,peak from radar_samples where scope=? order by ts desc limit 80',(scope,)) if scope else c.execute('select ts,baseline,peak from radar_samples order by ts desc limit 80')
-    return {'status':a.get(c,'radar_status',{}),'config':a.get(c,'radar_config',{'enabled':True,'factor':1.8}),'events':[json.loads(r[0]) for r in c.execute('select payload from radar_events order by ts desc limit 30')],'samples':[dict(r) for r in samples][::-1]}
+    events=[json.loads(r[0]) for r in c.execute('select payload from radar_events order by ts desc limit 100')]
+    if scope: events=[e for e in events if e.get('scope')==scope][:30]
+    return {'status':status,'config':a.get(c,'radar_config',{'enabled':True,'factor':1.8}),'events':events,'samples':[dict(r) for r in samples][::-1]}
 
 class BioParser(HTMLParser):
     def __init__(self): super().__init__(convert_charrefs=True); self.stack=[]; self.bio=[]; self.fields={}

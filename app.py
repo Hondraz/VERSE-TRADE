@@ -7,9 +7,9 @@ from contextlib import contextmanager
 DATA=Path(os.environ.get('DATA_DIR','./data')); DATA.mkdir(parents=True,exist_ok=True)
 DB=DATA/'verse.sqlite3'; LOCK=threading.RLock(); SYNC=threading.Lock()
 BASE='https://api.uexcorp.uk/2.0/'
-VERSION='1.7.5'
+VERSION='1.7.6'
 DIST_QUEUE=queue.Queue(maxsize=250); DIST_PENDING=set(); DIST_LOCK=threading.Lock()
-DEFAULT={'balance':None,'ship':'MISC Starfarer','ships':[{'name':'MISC Starfarer','capacity':291,'owned':True},{'name':'MISC Hull B','capacity':512,'owned':False},{'name':'Hercules C2','capacity':696,'owned':False},{'name':'MISC Hull C','capacity':4608,'owned':False}], 'systems':['Stanton'],'cross':False,'cross_only':False,'cargo_mode':'single','extra_cargo_minutes':8,'budget':500000,'reserve':100000,'max_age':24,'minutes':25,'fee':0,'sort':'rate','season':1}
+DEFAULT={'balance':None,'ship':'MISC Starfarer','ships':[{'name':'MISC Starfarer','capacity':291,'owned':True}], 'systems':['Stanton'],'cross':False,'cross_only':False,'cargo_mode':'single','extra_cargo_minutes':8,'budget':500000,'reserve':100000,'max_age':24,'minutes':25,'fee':0,'sort':'rate','season':1}
 PHASES=['Cesta k nákupu','Nákup','Nakládka','Přeprava','Prodej','Vykládka']
 @contextmanager
 def db():
@@ -28,6 +28,18 @@ def init():
         if get(c,'settings') is None: put(c,'settings',DEFAULT)
         if not get(c,'fee_disabled_v154'):
             existing=settings(c);existing['fee']=0;put(c,'settings',existing);put(c,'fee_disabled_v154',True)
+        if not get(c,'fleet_owned_only_v176'):
+            existing=settings(c); owned=[x for x in existing.get('ships',[]) if x.get('owned')]
+            if owned:
+                existing['ships']=owned
+                if existing.get('ship') not in [x['name'] for x in owned]: existing['ship']=owned[0]['name']
+                put(c,'settings',existing)
+            put(c,'fleet_owned_only_v176',True)
+        if not get(c,'nyx_enabled_v176'):
+            existing=settings(c)
+            if 'Nyx' not in existing.get('systems',[]):
+                existing['systems']=[*existing.get('systems',[]),'Nyx']; put(c,'settings',existing)
+            put(c,'nyx_enabled_v176',True)
         if get(c,'market') is None: put(c,'market',[])
         if get(c,'warehouse') is None: put(c,'warehouse',[])
         if get(c,'notices') is None: put(c,'notices',[])
@@ -57,16 +69,30 @@ def fetch(path,auth=None):
     if isinstance(v,dict) and v.get('status')=='requests_limit_reached': api_backoff(60)
     if not isinstance(v,dict) or not isinstance(v.get('data'),(list,dict)) or v.get('status') not in ('ok',None): raise ValueError('Nečekaná odpověď UEX: '+str(v.get('status')))
     return v['data'] if isinstance(v['data'],list) else [v['data']]
+def uex_game_version(result):
+    # UEX data_parameters nests the live patch as data.global.game_version;
+    # fetch() unwraps data, so accept that shape and older flat variants.
+    stack=list(result) if isinstance(result,list) else [result]
+    while stack:
+        x=stack.pop(0)
+        if not isinstance(x,dict): continue
+        g=x.get('global')
+        if isinstance(g,dict) and g.get('game_version'): return str(g['game_version'])
+        if x.get('game_version'): return str(x['game_version'])
+        stack.extend(v for v in x.values() if isinstance(v,(dict,list)))
+    return None
 def sync():
     if not SYNC.acquire(False): return
     try:
         terms={int(t['id']):t for t in fetch('terminals?type=commodity')}; rows=[]
         with db() as c: parameters=get(c,'intel_parameters',{})
-        if time.time()-parameters.get('checked',0)>3600:
+        if not parameters.get('version') or time.time()-parameters.get('checked',0)>3600:
             try:
-                result=fetch('data_parameters'); v=next((x.get('game_version') for x in result if isinstance(x,dict) and x.get('game_version')),None)
-                if v: parameters={'checked':time.time(),'version':v};
-                with db() as c: put(c,'intel_parameters',parameters)
+                v=uex_game_version(fetch('data_parameters'))
+                if v:
+                    changed=parameters.get('version')!=v
+                    parameters={'checked':time.time(),'version':v,'version_changed_at':time.time() if changed else parameters.get('version_changed_at')}
+                    with db() as c: put(c,'intel_parameters',parameters)
             except Exception: pass
         with db() as c: put(c,'terminals',[term_row(t) for t in terms.values()])
         for p in fetch('commodities_prices_all'):
@@ -74,7 +100,7 @@ def sync():
             if not t or not flag(t.get('is_available_live')) or flag(t.get('is_player_owned')): continue
             system_name=t.get('star_system_name');
             if system_name not in ('Stanton','Pyro','Nyx'): continue
-            rows.append({'cid':int(p['id_commodity']),'tid':int(p['id_terminal']),'commodity':p.get('commodity_name') or '?','terminal':t.get('fullname') or t.get('name') or p.get('terminal_name'),'system':system_name,'auto':flag(t.get('is_auto_load')),'dock':flag(t.get('has_loading_dock')) and flag(t.get('has_docking_port')),'buy':num(p.get('price_buy')),'sell':num(p.get('price_sell')),'stock':num(p.get('scu_buy'),None),'demand':num(p.get('scu_sell'),None),'sell_stock':num(p.get('scu_sell_stock'),None),'sell_status':num(p.get('status_sell'),None),'buy_status':num(p.get('status_buy'),None),'location':location_key(t),'place':t.get('space_station_name') or t.get('outpost_name') or t.get('city_name') or t.get('poi_name'),'planet':t.get('planet_name'),'moon':t.get('moon_name'),'terminal_name':t.get('name'),'quality':num(p.get('quality'),None),'ts':num(p.get('date_modified')) or num(p.get('date_added')),'public':True,'version':p.get('game_version')})
+            rows.append({'cid':int(p['id_commodity']),'tid':int(p['id_terminal']),'commodity':p.get('commodity_name') or '?','terminal':t.get('fullname') or t.get('name') or p.get('terminal_name'),'system':system_name,'auto':flag(t.get('is_auto_load')),'dock':flag(t.get('has_loading_dock')) and flag(t.get('has_docking_port')),'buy':num(p.get('price_buy')),'sell':num(p.get('price_sell')),'stock':num(p.get('scu_buy'),None),'demand':num(p.get('scu_sell'),None),'sell_stock':num(p.get('scu_sell_stock'),None),'sell_status':num(p.get('status_sell'),None),'buy_status':num(p.get('status_buy'),None),'location':location_key(t),'place':t.get('space_station_name') or t.get('outpost_name') or t.get('city_name') or t.get('poi_name'),'planet':t.get('planet_name'),'moon':t.get('moon_name'),'terminal_name':t.get('name'),'quality':num(p.get('quality'),None),'ts':num(p.get('date_modified')) or num(p.get('date_added')),'public':True,'version':p.get('game_version') or parameters.get('version')})
         if not rows: raise ValueError('UEX nevrátil použitelná data, stará cache zachována.')
         with db() as c:
             old=get(c,'market',[]); put(c,'market',rows); put(c,'sync',{'time':time.time(),'error':None})
@@ -544,6 +570,35 @@ def finish(c,m,s,status):
     for key in ('auto_undo','auto_checkpoint','auto_pending'):m.pop(key,None)
     if m.get('since') is not None: m['times'][m['phase']]+=max(0,time.time()-m['since'])
     m['since']=None; m['elapsed']=sum(m['times']); m['status']=status; m['profit']=m['revenue']-m['cost']-m['fees']+m.get('stored_cost',0); m['ended']=time.time(); m['season']=s['season']; m['session_id']=(get(c,'session') or {}).get('id'); cur=c.execute('insert into history(season,payload) values(?,?)',(s['season'],json.dumps(m))); put(c,'mission',None); put(c,'pending_check',{'history_id':cur.lastrowid,'expected':s['balance'],'fees':m.get('fee_items',[]),'opening':m.get('opening'),'season':s['season']})
+def price_history(c,s,rows):
+    """Spread history from locally observed UEX reports: cheapest buy and
+    highest sell per commodity in 6-hour buckets over the last 14 days."""
+    names={r['cid']:r['commodity'] for r in rows}
+    systems={r['tid']:r.get('system') for r in get(c,'terminals',[])}
+    selected=set(s.get('systems') or [])
+    buckets={}
+    if c.execute("select 1 from sqlite_master where name='market_observations'").fetchone():
+        since=time.time()-14*86400
+        for cid,tid,side,price,qty,ts in c.execute('select cid,tid,side,price,quantity,observed from market_observations where observed>=? and price>0',(since,)):
+            if selected and systems.get(tid) not in selected: continue
+            if qty is not None and qty<=0: continue
+            key=(cid,int(ts//21600)); point=buckets.setdefault(key,{'ts':int(ts//21600)*21600,'buy':None,'sell':None})
+            if side=='buy': point['buy']=price if point['buy'] is None else min(point['buy'],price)
+            elif side=='sell': point['sell']=price if point['sell'] is None else max(point['sell'],price)
+    # Include the current market as the newest point even before Radar records it.
+    now_bucket=int(time.time()//21600)
+    for r in rows:
+        if selected and r.get('system') not in selected: continue
+        point=buckets.setdefault((r['cid'],now_bucket),{'ts':now_bucket*21600,'buy':None,'sell':None})
+        if r.get('buy',0)>0 and (r.get('stock') is None or r['stock']>0):
+            point['buy']=r['buy'] if point['buy'] is None else min(point['buy'],r['buy'])
+        if r.get('sell',0)>0 and (r.get('demand') is None or r['demand']>0):
+            point['sell']=r['sell'] if point['sell'] is None else max(point['sell'],r['sell'])
+    out={}
+    for (cid,_),point in sorted(buckets.items()):
+        if cid not in names: continue
+        out.setdefault(str(cid),{'cid':cid,'commodity':names[cid],'points':[]})['points'].append(point)
+    return [v for v in out.values() if v['points']]
 def state():
     with db() as c:
         s=settings(c); m=get(c,'mission'); h=history(c); rows=market(c); current=[x for x in h if x['season']==s['season']]; alt=[]
@@ -566,7 +621,7 @@ def state():
         for l in (session or {}).get('legs',[])+prof.get('legs',[]):
             if l.get('manual') is None: request_distance(distances,l.get('a'),l.get('b'))
         rs=routes(c,s,rows,h)
-        return {'trade_chain':intelligence.chain(sys.modules[__name__],c,s,rows,h,rs[:80]),'intelligence':intelligence.status(c,rows),'route_diagnostics':route_diagnostics(s,rows,rs),'warehouse':warehouse_view(c,s,rows),'notices':get(c,'notices',[]),'mission_market':mission_market(m,rows,s),'finance_log':get(c,'finance_log',[]),'expenses':get(c,'expenses',[]),'pending_check':get(c,'pending_check'),'repairable_loss':h[0]['history_id'] if h and not m and repairable(c,h[0],s) and ((get(c,'pending_check') or {}).get('history_id')==h[0]['history_id'] or (h[0].get('reconciliation') and session and h[0].get('session_id')==session.get('id'))) else None,'terminals':get(c,'terminals',[]) or list({r['tid']:term_row_from_market(r) for r in rows}.values()),'reports':sorted(get(c,'reports',{}).values(),key=lambda r:r['date_added'],reverse=True),'report_sync':report_status(c),'api_count':api_count(),'version':VERSION,'session':session_view(session,distances),'sessions':[session_view(x,distances) for x in sessions], 'profile':profile_view(prof,distances),'catalog':get(c,'catalog',[]),'catalog_sync':get(c,'catalog_sync',{}),'last_terminal':get(c,'last_terminal'), 'settings':s,'mission':m,'history':h,'stats':{'profit':sum(x['profit'] for x in current),'trade_profit':sum(x['profit'] for x in current),'fuel_paid':fuel_paid,'seconds':sum(x['elapsed'] for x in current),'done':sum(x['status']=='done' for x in current)},'sync':get(c,'sync',{}),'syncing':SYNC.locked(),'routes':rs,'market':rows,'alternatives':alt,'mission_alternatives':mission_alt,'mission_split_plan':mission_split,'purchase_alternatives':routes(c,{**s,'cargo_mode':'single'},rows,h,60,origin_tid=m['origin']['tid']) if m and not m.get('mixed') and m['phase']==1 and not m['remaining'] else [],'session_location':autopilot.session_location(sys.modules[__name__],c),'now':time.time()}
+        return {'trade_chain':intelligence.chain(sys.modules[__name__],c,s,rows,h,rs[:80]),'intelligence':intelligence.status(c,rows),'game_version':intelligence.active_version(c,rows),'price_history':price_history(c,s,rows),'route_diagnostics':route_diagnostics(s,rows,rs),'warehouse':warehouse_view(c,s,rows),'notices':get(c,'notices',[]),'mission_market':mission_market(m,rows,s),'finance_log':get(c,'finance_log',[]),'expenses':get(c,'expenses',[]),'pending_check':get(c,'pending_check'),'repairable_loss':h[0]['history_id'] if h and not m and repairable(c,h[0],s) and ((get(c,'pending_check') or {}).get('history_id')==h[0]['history_id'] or (h[0].get('reconciliation') and session and h[0].get('session_id')==session.get('id'))) else None,'terminals':get(c,'terminals',[]) or list({r['tid']:term_row_from_market(r) for r in rows}.values()),'reports':sorted(get(c,'reports',{}).values(),key=lambda r:r['date_added'],reverse=True),'report_sync':report_status(c),'api_count':api_count(),'version':VERSION,'session':session_view(session,distances),'sessions':[session_view(x,distances) for x in sessions], 'profile':profile_view(prof,distances),'catalog':get(c,'catalog',[]),'catalog_sync':get(c,'catalog_sync',{}),'last_terminal':get(c,'last_terminal'), 'settings':s,'mission':m,'history':h,'stats':{'profit':sum(x['profit'] for x in current),'trade_profit':sum(x['profit'] for x in current),'fuel_paid':fuel_paid,'seconds':sum(x['elapsed'] for x in current),'done':sum(x['status']=='done' for x in current)},'sync':get(c,'sync',{}),'syncing':SYNC.locked(),'routes':rs,'market':rows,'alternatives':alt,'mission_alternatives':mission_alt,'mission_split_plan':mission_split,'purchase_alternatives':routes(c,{**s,'cargo_mode':'single'},rows,h,60,origin_tid=m['origin']['tid']) if m and not m.get('mixed') and m['phase']==1 and not m['remaining'] else [],'session_location':autopilot.session_location(sys.modules[__name__],c),'now':time.time()}
 def action(d):
     typ=d['action']
     if typ=='preflight':
