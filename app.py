@@ -1231,7 +1231,7 @@ def mission_revision(c):
     return hashlib.sha256(json.dumps([m.get(k) for k in ('started','phase','qty','remaining','cost','revenue','auto_problem','auto_mode')]+[m.get('since') is None,p.get('history_id')],sort_keys=True).encode()).hexdigest()
 
 def revision(c):
-    keys=['settings','mission','session','pending_check','warehouse','last_terminal']
+    keys=['settings','mission','session','pending_check','warehouse','last_terminal','scout_mission']
     return hashlib.sha256(json.dumps([get(c,k) for k in keys],sort_keys=True).encode()).hexdigest()
 
 class Handler(BaseHTTPRequestHandler):
@@ -1295,7 +1295,8 @@ class Handler(BaseHTTPRequestHandler):
                 with db() as c:x.update(revision=revision(c),mission_revision=mission_revision(c),radar=connected.radar_info(sys.modules[__name__],c),market_revision=[get(c,'sync',{}).get('time'),get(c,'report_revision'),get(c,'radar_status',{}).get('time'),get(c,'distance_revision')])
             return self.respond(x)
         if path=='/api/live':
-            with db() as c:return self.respond({'version':VERSION,'notices':get(c,'notices',[]),'report_sync':report_status(c),'revision':revision(c),'mission_revision':mission_revision(c),'market_revision':[get(c,'sync',{}).get('time'),get(c,'report_revision'),get(c,'radar_status',{}).get('time'),get(c,'distance_revision')]})
+            with db() as c:
+                core.scout_sync(sys.modules[__name__],c);return self.respond({'version':VERSION,'notices':get(c,'notices',[]),'report_sync':report_status(c),'revision':revision(c),'mission_revision':mission_revision(c),'market_revision':[get(c,'sync',{}).get('time'),get(c,'report_revision'),get(c,'radar_status',{}).get('time'),get(c,'distance_revision')]})
         if path.startswith('/api/ship-image/'):
             try: ident=int(path.rsplit('/',1)[1]); data=connected.ship_image(sys.modules[__name__],ident)
             except Exception:data=None
