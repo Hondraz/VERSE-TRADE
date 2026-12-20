@@ -10,3 +10,14 @@
 body{background:radial-gradient(900px 460px at 85% -10%,rgba(38,140,170,.32),transparent 60%),linear-gradient(180deg,#0c1c2c,#07121e)!important}
 .card{background:linear-gradient(150deg,rgba(30,58,80,.88),rgba(13,30,45,.94) 55%,rgba(9,22,34,.96))!important;border:1px solid rgba(127,227,242,.20)!important;border-radius:17px!important;box-shadow:0 18px 42px rgba(0,0,0,.48)!important}
 @media(max-width:800px){html,body{overflow-x:hidden}main{max-width:100%;padding-bottom:96px}.card{max-width:100%}}
+
+.scout-list{display:flex;flex-direction:column}
+.scout-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--border);font-size:14px}
+.scout-row:last-child{border-bottom:none}
+.scout-row .scout-place{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scout-row.done .scout-place{color:var(--muted);text-decoration:line-through}
+.scout-row.next{background:#7ee2b814;border-radius:8px}
+.scout-num{color:var(--muted);font-size:12px;min-width:22px;text-align:right}
+.scout-check{width:26px;height:26px;min-height:26px;padding:0;border-radius:8px;flex:none;color:#06281c;font-weight:800}
+.scout-row.done .scout-check{background:#7ee2b8;border-color:#7ee2b8}
+.scout-progress{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}

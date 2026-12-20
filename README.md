@@ -23,7 +23,7 @@
   <a href="#-quick-start--rychlá-instalace">🚀 Quick start / Instalace</a> ·
   <a href="#-unraid">🖥️ Unraid</a> ·
   <a href="#️-configuration--konfigurace">⚙️ Configuration / Konfigurace</a> ·
-  <a href="#-security--bezpečnost">🔒 Security / Bezpečnost</a> ·  <a href="https://hondrazlab.fun">🌐 Website / Web</a> ·  <a href="https://discord.gg/Asq8dr9Zqz">💬 Discord</a>
+  <a href="#-security--bezpečnost">🔒 Security / Bezpečnost</a>
 </p>
 
 ---
@@ -38,7 +38,7 @@
 | 📦 | **Warehouses and fleet** — stored cargo and ship catalog | **Sklady a flotila** — uložený náklad a katalog lodí |
 | 📡 | **Market Watch** — 24/7 trading opportunity monitoring | **Market Watch** — hlídání obchodních příležitostí 24/7 |
 | 🗞️ | **Datarunner Center** — community price reports alongside your own | **Datarunner Center** — komunitní reporty cen vedle vlastních |
-| ♻️ | **Salvage, Mining and Refueling** modules | **Salvage, Mining a Refueling** moduly |
+| ♻️ | **Trade Scouting** plus Salvage, Mining and Refueling modules | **Trade Scouting** a moduly Salvage, Mining a Refueling |
 | 📱 | **PWA with push notifications**, installable on mobile | **PWA s push notifikacemi**, instalovatelná na mobil |
 
 ---
@@ -49,7 +49,7 @@ VERSE-TRADE is a self-hosted trading command center for Star Citizen. It
 recommends cargo routes from [UEX](https://uexcorp.space/) market data,
 tracks missions and trading sessions, capital and seasons, warehouses,
 fleet, Market Watch opportunities and community Datarunner reports. It also
-includes Salvage, Mining and Refueling modules.
+includes Trade Scouting (autoload-station scout missions ordered by report age, auto check-off via VERSE Connect) plus Salvage, Mining and Refueling modules.
 
 The user interface is available in Czech and English (CZ/EN switch in the corner; the default follows your browser language). This is an unofficial fan project
 and is not affiliated with Cloud Imperium Games. UEX market data is
@@ -62,7 +62,7 @@ VERSE-TRADE je vlastní obchodní centrum pro Star Citizen, které si
 provozujete sami na svém serveru. Doporučuje obchodní trasy z tržních dat
 [UEX](https://uexcorp.space/), sleduje mise a obchodní relace, kapitál
 a sezóny, sklady, flotilu, příležitosti v Market Watch a komunitní
-Datarunner reporty. Součástí jsou i moduly Salvage, Mining a Refueling.
+Datarunner reporty. Součástí je i Trade Scouting (scout mise po autoload stanicích podle stáří reportu, automatické odškrtávání přes VERSE Connect) a moduly Salvage, Mining a Refueling.
 
 Uživatelské rozhraní je v češtině. Jde o neoficiální fanouškovský projekt,
 který není spojený s Cloud Imperium Games. Tržní data z UEX hlásí komunita,

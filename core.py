@@ -3,7 +3,7 @@ import datetime,json,time,uuid,math,urllib.request,urllib.parse,threading,re
 import mining
 from pathlib import Path
 MODES=('salvage','mining','refueling')
-PAGES=('fleet','finance','contracts','inventory','refinery','career','notifications','settings','missions')+MODES
+PAGES=('fleet','finance','contracts','inventory','refinery','career','notifications','settings','missions','scouting')+MODES
 
 def text(v,n=120): return str(v or '').strip()[:n]
 def number(v,lo=0,hi=1e12):
@@ -27,12 +27,34 @@ def state(a):
         s=a.settings(c); season=s['season']; h=a.history(c); rec=records(c,season)
         # Do not expose credentials or full trading data to every screen.
         active=a.get(c,'mission'); session=a.get(c,'session'); now=time.time()
-        return {'version':a.VERSION,'season':season,'balance':s['balance'],'balance_estimated':bool((a.get(c,'mission') or {}).get('auto_estimates') or any(x.get('auto_estimates') and not x.get('reconciliation') for x in h if x.get('season')==season)),'ship':s['ship'],'ships':s['ships'],'records':rec,'trade_active':bool(active),'trade_needs_check':bool(a.get(c,'pending_check')),'trade_count':sum(x.get('status')=='done' and x['season']==season for x in h),'trade_profit':sum(x.get('profit',0) for x in h if x['season']==season),'finance':a.get(c,'finance_log',[])[-120:],'expenses':a.get(c,'expenses',[])[-100:],'notices':a.get(c,'notices',[])[-100:],'session':{'started':session.get('started')} if session else None,'warehouse':a.get(c,'warehouse',[]),'sync':a.get(c,'sync',{}),'methods':a.get(c,'core_methods',{}),'auto_location':a.get(c,'core_auto_location',False),'connect':a.connect_api.get_status(a),'now':now,'mining':{'ships':[{'name':n,'capacity_scu':c,'crew':cr,'note_cz':cz,'note_en':en} for n,c,cr,cz,en in mining.SHIPS],'ores':mining.ORES,'summary':mining.summary(rec['operation']),'signatures':[{'ore':o,'signature':sg,'tier':t} for o,sg,t in mining.SIGNATURES],'lasers':[{'name':n,'size':sz,'power':pw,'resistance':r,'instability':i,'window':w,'slots':sl} for n,sz,pw,r,i,w,sl in mining.LASERS],'modules':mining.MODULES,'gadgets':mining.GADGETS,'methods':mining.REFINERY_METHODS,'hotspots':mining.HOTSPOTS}}
+        return {'version':a.VERSION,'season':season,'balance':s['balance'],'balance_estimated':bool((a.get(c,'mission') or {}).get('auto_estimates') or any(x.get('auto_estimates') and not x.get('reconciliation') for x in h if x.get('season')==season)),'ship':s['ship'],'ships':s['ships'],'records':rec,'trade_active':bool(active),'trade_needs_check':bool(a.get(c,'pending_check')),'trade_count':sum(x.get('status')=='done' and x['season']==season for x in h),'trade_profit':sum(x.get('profit',0) for x in h if x['season']==season),'finance':a.get(c,'finance_log',[])[-120:],'expenses':a.get(c,'expenses',[])[-100:],'notices':a.get(c,'notices',[])[-100:],'session':{'started':session.get('started')} if session else None,'warehouse':a.get(c,'warehouse',[]),'sync':a.get(c,'sync',{}),'methods':a.get(c,'core_methods',{}),'auto_location':a.get(c,'core_auto_location',False),'scout':scout_view(a,c),'connect':a.connect_api.get_status(a),'now':now,'mining':{'ships':[{'name':n,'capacity_scu':c,'crew':cr,'note_cz':cz,'note_en':en} for n,c,cr,cz,en in mining.SHIPS],'ores':mining.ORES,'summary':mining.summary(rec['operation']),'signatures':[{'ore':o,'signature':sg,'tier':t} for o,sg,t in mining.SIGNATURES],'lasers':[{'name':n,'size':sz,'power':pw,'resistance':r,'instability':i,'window':w,'slots':sl} for n,sz,pw,r,i,w,sl in mining.LASERS],'modules':mining.MODULES,'gadgets':mining.GADGETS,'methods':mining.REFINERY_METHODS,'hotspots':mining.HOTSPOTS}}
 
 def action(a,d):
     typ=d.get('action')
     with a.db() as c:
         s=a.settings(c); season=s['season']; now=time.time()
+        if typ=='scout_start':
+            system=text(d.get('system'))
+            if system not in SCOUT_SYSTEMS:raise ValueError('Vyber systém Stanton, Pyro nebo Nyx.')
+            if a.get(c,'scout_mission'):raise ValueError('Nejdřív ukonči aktivní scout misi.')
+            stops=scout_stations(a,c,system)
+            if not stops:raise ValueError('V tomto systému nejsou žádné autoload stanice s UEX daty.')
+            mission={'id':uuid.uuid4().hex,'system':system,'created':now,'ended':None,'last_checked':now,'stops':[{**x,'done':False,'done_at':None,'done_via':None} for x in stops]}
+            a.put(c,'scout_mission',mission);return {'ok':True}
+        if typ=='scout_toggle':
+            mission=a.get(c,'scout_mission')
+            if not mission:raise ValueError('Žádná aktivní scout mise.')
+            stop=next((x for x in mission['stops'] if x['key']==text(d.get('key'),200)),None)
+            if stop is None:raise ValueError('Stanice není v misi.')
+            done=bool(d.get('done'))
+            stop.update(done=done,done_at=now if done else None,done_via='manual' if done else None)
+            if mission['stops'] and all(x.get('done') for x in mission['stops']):scout_archive(a,c,mission,now)
+            else:a.put(c,'scout_mission',mission)
+            return {'ok':True}
+        if typ=='scout_end':
+            mission=a.get(c,'scout_mission')
+            if not mission:raise ValueError('Žádná aktivní scout mise.')
+            scout_archive(a,c,mission,now);return {'ok':True}
         if typ=='auto_location':a.put(c,'core_auto_location',bool(d.get('enabled')));return {'ok':True}
         if typ=='fleet_note':
             name=text(d.get('name')); item=next((x for x in s['ships'] if x['name']==name),None)
@@ -144,6 +166,74 @@ def maybe_origin(a,c,event):
     import autopilot
     matches=[r for r in a.get(c,'terminals',[]) if autopilot.match(event.get('code'),r) and r.get('live',True)]
     if len(matches)==1:a.put(c,'last_terminal',matches[0]);a.put(c,'core_last_location_event',t)
+
+
+SCOUT_SYSTEMS=('Stanton','Pyro','Nyx')
+_SCOUT_PREVIEW={'time':0,'value':None}
+def scout_stations(a,c,system,rows=None):
+    # Autoload stations only, grouped by place (Admin/TDD at one station is one stop).
+    # Station age = freshest observation at the station; stalest first, no report = stalest.
+    terms={r['tid']:r for r in a.get(c,'terminals',[])}
+    places={}
+    for r in (rows if rows is not None else a.market(c)):
+        if r.get('system')!=system or not r.get('auto'):continue
+        t=terms.get(r['tid'])
+        if t is not None and not t.get('live',True):continue
+        place=r.get('place') or r.get('terminal')
+        if not place:continue
+        ages=[x for x in (r.get('buy_age'),r.get('age'),r.get('buy_report_age'),r.get('sell_report_age')) if x is not None]
+        age=min(ages) if ages else None
+        stop=places.get(place)
+        if stop is None:
+            stop={'key':place,'place':place,'system':system,'tids':[],'terminals':[],'location':r.get('location'),'age_h':age,'commodities':0}
+            places[place]=stop
+        if r['tid'] not in stop['tids']:
+            stop['tids'].append(r['tid']);stop['terminals'].append(r.get('terminal'))
+        stop['commodities']+=1
+        if age is not None and (stop['age_h'] is None or age<stop['age_h']):stop['age_h']=age
+    return sorted(places.values(),key=lambda x:(x['age_h'] is not None,-(x['age_h'] or 0),x['place']))
+
+def scout_archive(a,c,mission,now):
+    done=sum(1 for x in mission['stops'] if x.get('done'))
+    history=a.get(c,'scout_history',[])
+    history.insert(0,{'system':mission['system'],'created':mission['created'],'ended':now,'done':done,'total':len(mission['stops'])})
+    a.put(c,'scout_history',history[:12]);a.put(c,'scout_mission',None)
+
+def scout_sync(a,c):
+    # Auto-check stops from VERSE Connect location events received since mission start.
+    # VERSE-TRADE only leads the mission; screenshots go to the UEX app, nothing is recorded here.
+    mission=a.get(c,'scout_mission')
+    if not mission or mission.get('ended'):return mission
+    now=time.time();changed=False
+    if c.execute("select 1 from sqlite_master where name='connect_events'").fetchone():
+        import autopilot,datetime
+        since=max(mission['created'],mission.get('last_checked',0))
+        rows=c.execute("select payload from connect_events where json_extract(payload,'$.kind') in ('location','quantum_arrival') order by event_time desc limit 400").fetchall()
+        for row in reversed(rows):
+            e=json.loads(row['payload'])
+            try:ts=datetime.datetime.fromisoformat(e['time']).timestamp()
+            except Exception:continue
+            if ts<=since:continue
+            for stop in mission['stops']:
+                if stop.get('done'):continue
+                if any(autopilot.match(e.get('code'),{**stop,'terminal':t}) for t in stop.get('terminals') or [None]):
+                    stop.update(done=True,done_at=ts,done_via='connect');changed=True
+    if mission['stops'] and all(x.get('done') for x in mission['stops']):
+        scout_archive(a,c,mission,now);return None
+    if changed or now-mission.get('last_checked',0)>30:
+        mission['last_checked']=now;a.put(c,'scout_mission',mission)
+    return mission
+
+def scout_view(a,c):
+    mission=scout_sync(a,c);now=time.time()
+    if now-_SCOUT_PREVIEW['time']>60 or _SCOUT_PREVIEW['value'] is None:
+        rows=a.market(c);preview={}
+        for system in SCOUT_SYSTEMS:
+            stops=scout_stations(a,c,system,rows)
+            ages=[x['age_h'] for x in stops if x['age_h'] is not None]
+            preview[system]={'stations':len(stops),'stalest_h':max(ages) if ages else None,'unknown':sum(1 for x in stops if x['age_h'] is None),'fresh_6h':sum(1 for x in ages if x<=6)}
+        _SCOUT_PREVIEW.update(time=now,value=preview)
+    return {'mission':mission,'history':a.get(c,'scout_history',[]),'systems':_SCOUT_PREVIEW['value']}
 
 def update_file(a,headers,name):
     # Existing Connect token; no private key on server. Only fixed filenames.
