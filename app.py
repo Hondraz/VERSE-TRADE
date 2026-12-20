@@ -7,7 +7,7 @@ from contextlib import contextmanager
 DATA=Path(os.environ.get('DATA_DIR','./data')); DATA.mkdir(parents=True,exist_ok=True)
 DB=DATA/'verse.sqlite3'; LOCK=threading.RLock(); SYNC=threading.Lock()
 BASE='https://api.uexcorp.uk/2.0/'
-VERSION='1.7.9'
+VERSION='1.7.10'
 DIST_QUEUE=queue.Queue(maxsize=250); DIST_PENDING=set(); DIST_LOCK=threading.Lock()
 DEFAULT={'balance':None,'ship':'MISC Starfarer','ships':[{'name':'MISC Starfarer','capacity':291,'owned':True}], 'systems':['Stanton'],'cross':False,'cross_only':False,'cargo_mode':'single','extra_cargo_minutes':8,'budget':500000,'reserve':100000,'max_age':24,'minutes':25,'fee':0,'sort':'rate','season':1}
 PHASES=['Cesta k nákupu','Nákup','Nakládka','Přeprava','Prodej','Vykládka']
@@ -1261,7 +1261,7 @@ class Handler(BaseHTTPRequestHandler):
             data=image.read_bytes();self.send_response(200);self.send_header('Content-Type','image/webp');self.send_header('Cache-Control','no-cache');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
         if path=='/core.css':return self.static('core.css','text/css; charset=utf-8')
         if path=='/core.js':return self.static('core.js','text/javascript; charset=utf-8')
-        if path.startswith('/activity-') and path in ('/activity-trading.svg','/activity-salvage.svg','/activity-mining.svg','/activity-refueling.svg'):return self.static(path[1:],'image/svg+xml')
+        if path.startswith('/activity-') and path in ('/activity-trading.svg','/activity-salvage.svg','/activity-mining.svg','/activity-refueling.svg','/activity-scouting.svg'):return self.static(path[1:],'image/svg+xml')
         if path.startswith('/api/connect/update/'):
             data,code=core.update_file(sys.modules[__name__],self.headers,path.rsplit('/',1)[1])
             if code!=200:return self.respond({'error':'Aktualizace nedostupná.'},code)
